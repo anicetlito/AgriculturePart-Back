@@ -1,6 +1,7 @@
 package com.agriculture.Controller;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -36,6 +37,18 @@ public class UtilisateurController {
 			return new ResponseEntity<>(e.getMessage(),HttpStatus.INTERNAL_SERVER_ERROR);
 		}
 	}
+	
+	@PostMapping("/activation")
+    public ResponseEntity<?> activation(@RequestBody Map<String, String> activation) {
+        try {
+            utilisateurService.activation(activation);
+            return ResponseEntity.ok("Compte activé avec succès !");
+        } catch (RuntimeException e) {
+            return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
+        } catch (Exception e) {
+            return new ResponseEntity<>("Erreur interne du serveur", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
 	
 	//CONSULTATION TOUS
 	@GetMapping("/read")

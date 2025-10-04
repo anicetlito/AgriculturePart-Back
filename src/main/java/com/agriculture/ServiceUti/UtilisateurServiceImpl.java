@@ -1,6 +1,8 @@
 package com.agriculture.ServiceUti;
 
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -11,10 +13,12 @@ import com.agriculture.TypeDeRole;
 import com.agriculture.Dto.UtilisateurDto;
 import com.agriculture.DtoName.UtilisateurDtoName;
 import com.agriculture.Repository.UtilisateurRepository;
+import com.agriculture.ServiceValid.ValidationService;
 import com.agriculture.entity.Role;
 import com.agriculture.entity.Utilisateur;
+import com.agriculture.entity.Validation;
+import jakarta.transaction.Transactional;
 
-//import jakarta.transaction.Transactional;
 
 @Service
 public class UtilisateurServiceImpl implements UtilisateurService{
@@ -22,11 +26,14 @@ public class UtilisateurServiceImpl implements UtilisateurService{
 	@Autowired
 	private UtilisateurRepository utilisateurRepository;
 	
+	@Autowired
+	private ValidationService validationService;
+	
 	 @Autowired
 	 private BCryptPasswordEncoder passwordEncoder;
 
 	@Override
-//	@Transactional
+	@Transactional
 	public UtilisateurDto createUser(UtilisateurDto utilisateurDto) {
 		
 		if(utilisateurDto == null || utilisateurDto.email().isEmpty()) {
@@ -52,8 +59,10 @@ public class UtilisateurServiceImpl implements UtilisateurService{
 		   
 		   Role roleUtilisateur = new Role();
 		   roleUtilisateur.setLibelle(TypeDeRole.UTILISATEUR);
+		   utilisateur.setRole(roleUtilisateur);
 		   
 		   Utilisateur saveUtilisateur = utilisateurRepository.save(utilisateur);
+		   this.validationService.enregistrer(saveUtilisateur);
 		   
 		   return new UtilisateurDto(
 				   saveUtilisateur.getFirstName(),
@@ -96,7 +105,7 @@ public class UtilisateurServiceImpl implements UtilisateurService{
 		        utilisateur.setEmail(utilisateurDto.email());
 		        utilisateur.setFirstName(utilisateurDto.firstName());
 		        utilisateur.setLastName(utilisateurDto.lastName());
-		        utilisateur.setMdp(utilisateurDto.mdp());
+		        utilisateur.setMdp(passwordEncoder.encode(utilisateurDto.mdp()));
 		        utilisateur.setTel(utilisateurDto.tel());
 		        
 		        Utilisateur savedUser = utilisateurRepository.save(utilisateur);
@@ -109,7 +118,6 @@ public class UtilisateurServiceImpl implements UtilisateurService{
 		        		savedUser.getTel()
 		        );
 		        
-		
 	}
 
 	@Override
@@ -120,6 +128,27 @@ public class UtilisateurServiceImpl implements UtilisateurService{
 		
 		utilisateurRepository.deleteById(id);
 		return "Utilisateur est supprimé";
+	}
+
+	@Override
+	@Transactional
+	public void activation(Map<String, String> activation) {
+		String code = activation.get("code");
+		if(code == null || code.isEmpty()) {
+			throw new RuntimeException("Code d'activation manquant");
+		}
+		
+		Validation validation = this.validationService.lireEndFonction(code);
+		if(Instant.now().isAfter(validation.getExpiration())) {
+			throw new RuntimeException("Votre code a Expiré");
+		}
+		
+		Utilisateur utilisateurActiver = this.utilisateurRepository.findById(
+				validation.getUtilisateur().getId())
+				.orElseThrow(() -> new RuntimeException("Utilisateur Inconue"));
+		
+		utilisateurActiver.setActif(true);
+		this.utilisateurRepository.save(utilisateurActiver);
 	}
 
 }
