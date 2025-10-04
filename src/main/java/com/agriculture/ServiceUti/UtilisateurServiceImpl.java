@@ -7,6 +7,9 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import com.agriculture.TypeDeRole;
@@ -21,7 +24,7 @@ import jakarta.transaction.Transactional;
 
 
 @Service
-public class UtilisateurServiceImpl implements UtilisateurService{
+public class UtilisateurServiceImpl implements UtilisateurService, UserDetailsService{
 	
 	@Autowired
 	private UtilisateurRepository utilisateurRepository;
@@ -149,6 +152,14 @@ public class UtilisateurServiceImpl implements UtilisateurService{
 		
 		utilisateurActiver.setActif(true);
 		this.utilisateurRepository.save(utilisateurActiver);
+	}
+
+	//PREMIER AUTHENTIFICATION
+	@Override
+	public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
+		return this.utilisateurRepository
+				.findByEmail(username)
+				.orElseThrow(() -> new UsernameNotFoundException("Aucun Utilisateur ne correspond à cet identification"));
 	}
 
 }
